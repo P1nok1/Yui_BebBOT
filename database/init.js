@@ -37,11 +37,18 @@ async function ensureColumn(conn, tableName, columnName, definition) {
 
 export async function initializeDatabase() {
   const dbName = process.env.DB_NAME || 'bot_telegram_db';
+  const dbHost = process.env.DB_HOST || '127.0.0.1';
+  const isLocalDb = ['127.0.0.1', 'localhost', '::1'].includes(dbHost);
+  const allowPublicKeyRetrieval = process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+    ? process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL.toLowerCase() === 'true'
+    : isLocalDb;
+
   const connConfig = {
-    host: process.env.DB_HOST || '127.0.0.1',
+    host: dbHost,
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    allowPublicKeyRetrieval,
     multipleStatements: true
   };
 
