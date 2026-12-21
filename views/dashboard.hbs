@@ -1,0 +1,77 @@
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">System overview for {{today}}</p>
+  </div>
+  <div class="header-actions">
+    <form method="POST" action="/setting/ai-toggle">
+      <input type="hidden" name="enabled" value="{{#if aiEnabled}}false{{else}}true{{/if}}">
+      <button type="submit" class="btn {{#if aiEnabled}}btn-success{{else}}btn-danger{{/if}}">
+        AI: {{#if aiEnabled}}ON{{else}}OFF{{/if}}
+      </button>
+    </form>
+  </div>
+</div>
+
+{{#if error}}
+  <div class="alert alert-error">{{error}}</div>
+{{/if}}
+
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-label">Telegram Bot</div>
+    <div class="stat-value">{{#if bot.running}}@{{bot.username}}{{else}}Stopped{{/if}}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Authorized Groups</div>
+    <div class="stat-value">{{stats.activeGroups}}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Employees</div>
+    <div class="stat-value">{{stats.totalEmployees}}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Today's Attendance</div>
+    <div class="stat-value">{{stats.todayAttendance}}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Chat Logs</div>
+    <div class="stat-value">{{stats.totalChats}}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Voice Worker</div>
+    <div class="stat-value">{{#if voiceHealth.ready}}Ready{{else}}Offline{{/if}}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Recent Media Activity</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Type</th>
+          <th>Title</th>
+          <th>Chat ID</th>
+          <th>Status</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each recentMedia}}
+          <tr>
+            <td>#{{id}}</td>
+            <td><span class="badge">{{media_type}}</span></td>
+            <td>{{title}}</td>
+            <td><code>{{chat_id}}</code></td>
+            <td><span class="badge badge-{{status}}">{{status}}</span></td>
+            <td>{{created_at}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6" class="muted center">No media activity yet.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

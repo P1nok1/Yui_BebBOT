@@ -1,0 +1,97 @@
+<div class="page-header">
+  <div>
+    <h1>Settings &amp; Groups</h1>
+    <p class="muted">Configure AI behavior, group-only access control, work/break hours, and RTMP.</p>
+  </div>
+</div>
+
+{{#if message}}<div class="alert alert-success">{{message}}</div>{{/if}}
+{{#if error}}<div class="alert alert-error">{{error}}</div>{{/if}}
+
+<div class="card">
+  <h2>General, AI &amp; Schedule Settings</h2>
+  <form method="POST" action="/setting/update" class="form-stack">
+    <div class="checkbox-row">
+      <label class="checkbox"><input type="checkbox" name="ai_enabled" value="1" {{#if (isTrue settings.ai_enabled)}}checked{{/if}}> Global AI Enabled</label>
+      <label class="checkbox"><input type="checkbox" name="ai_auto_reply_group" value="1" {{#if (isTrue settings.ai_auto_reply_group)}}checked{{/if}}> Auto-Reply Questions in Groups</label>
+      <label class="checkbox"><input type="checkbox" name="group_access_only" value="1" {{#if (isTrue settings.group_access_only)}}checked{{/if}}> Strict Group-Only Access Control</label>
+    </div>
+    <label>Groq AI Model <input type="text" name="ai_model" value="{{settings.ai_model}}"></label>
+    <label>AI System Prompt <textarea name="ai_system_prompt" rows="3">{{settings.ai_system_prompt}}</textarea></label>
+    <div class="inline-form">
+      <label>Work Start <input type="time" name="work_start_time" value="{{settings.work_start_time}}"></label>
+      <label>Work End <input type="time" name="work_end_time" value="{{settings.work_end_time}}"></label>
+      <label>Break Start <input type="time" name="break_start_time" value="{{settings.break_start_time}}"></label>
+      <label>Break End <input type="time" name="break_end_time" value="{{settings.break_end_time}}"></label>
+      <label>Max Break (min) <input type="number" name="break_duration_minutes" value="{{settings.break_duration_minutes}}" min="1"></label>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Add Authorized Group</h2>
+  <form method="POST" action="/setting/groups" class="inline-form">
+    <input type="text" name="chat_id" placeholder="-1001234567890" required>
+    <input type="text" name="title" placeholder="Group Title" required>
+    <select name="chat_type">
+      <option value="supergroup">supergroup</option>
+      <option value="group">group</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Save Group</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Authorized Groups</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Chat ID</th>
+          <th>Title</th>
+          <th>Active</th>
+          <th>AI</th>
+          <th>RTMP Fallback</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each groups}}
+          <tr>
+            <td><code>{{chat_id}}</code></td>
+            <td>{{title}}</td>
+            <td>
+              <form method="POST" action="/setting/groups/{{chat_id}}/toggle">
+                <input type="hidden" name="field" value="is_active">
+                <input type="hidden" name="value" value="{{#if is_active}}0{{else}}1{{/if}}">
+                <button type="submit" class="btn btn-sm {{#if is_active}}btn-success{{else}}btn-secondary{{/if}}">{{#if is_active}}Active{{else}}Inactive{{/if}}</button>
+              </form>
+            </td>
+            <td>
+              <form method="POST" action="/setting/groups/{{chat_id}}/toggle">
+                <input type="hidden" name="field" value="ai_enabled">
+                <input type="hidden" name="value" value="{{#if ai_enabled}}0{{else}}1{{/if}}">
+                <button type="submit" class="btn btn-sm {{#if ai_enabled}}btn-success{{else}}btn-danger{{/if}}">{{#if ai_enabled}}ON{{else}}OFF{{/if}}</button>
+              </form>
+            </td>
+            <td>
+              <form method="POST" action="/setting/groups/{{chat_id}}/rtmp" class="inline-form">
+                <input type="text" name="rtmp_url" value="{{rtmp_url}}" placeholder="rtmps://..." size="18">
+                <input type="text" name="rtmp_key" value="{{rtmp_key}}" placeholder="stream key" size="12">
+                <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+              </form>
+            </td>
+            <td>
+              <form method="POST" action="/setting/groups/{{chat_id}}/delete" onsubmit="return confirm('Remove group?')">
+                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6" class="muted center">No authorized groups registered.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

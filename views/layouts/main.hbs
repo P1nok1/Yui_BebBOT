@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Bot Telegram</span>
+      </div>
+      <nav class="nav">
+        <a href="/" class="nav-link {{#if (eq activePage 'dashboard')}}active{{/if}}">Dashboard</a>
+        <a href="/hris" class="nav-link {{#if (eq activePage 'hris')}}active{{/if}}">HRIS Attendance</a>
+        <a href="/chat" class="nav-link {{#if (eq activePage 'chat')}}active{{/if}}">Chat &amp; Reply</a>
+        <a href="/setting" class="nav-link {{#if (eq activePage 'setting')}}active{{/if}}">Settings &amp; Groups</a>
+      </nav>
+      <div class="sidebar-footer">
+        {{#if currentUser}}
+          <div class="user-info">{{currentUser.full_name}} ({{currentUser.role}})</div>
+        {{/if}}
+        <form method="POST" action="/auth/logout">
+          <button type="submit" class="btn btn-secondary btn-block">Logout</button>
+        </form>
+      </div>
+    </aside>
+    <main class="main">
+      {{{body}}}
+    </main>
+  </div>
+</body>
+</html>

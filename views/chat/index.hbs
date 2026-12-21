@@ -1,0 +1,74 @@
+<div class="page-header">
+  <div>
+    <h1>Chat Logs &amp; Reply</h1>
+    <p class="muted">Inspect logged Telegram messages, send replies, or forward messages.</p>
+  </div>
+</div>
+
+{{#if message}}<div class="alert alert-success">{{message}}</div>{{/if}}
+{{#if error}}<div class="alert alert-error">{{error}}</div>{{/if}}
+
+<div class="two-col">
+  <div class="card">
+    <h2>Send Reply</h2>
+    <form method="POST" action="/chat/reply" class="form-stack">
+      <label>Chat ID <input type="text" name="chat_id" value="{{selectedChatId}}" placeholder="-1001234567890" required></label>
+      <label>Reply To Message ID (optional) <input type="text" name="reply_to_message_id" placeholder="e.g. 42"></label>
+      <label>Message <textarea name="message_text" rows="3" required placeholder="Type your reply..."></textarea></label>
+      <button type="submit" class="btn btn-primary">Send Reply</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Forward Message</h2>
+    <form method="POST" action="/chat/forward" class="form-stack">
+      <label>Source Chat ID <input type="text" name="from_chat_id" value="{{selectedChatId}}" required></label>
+      <label>Message ID <input type="text" name="message_id" required></label>
+      <label>Target Chat ID <input type="text" name="to_chat_id" required></label>
+      <button type="submit" class="btn btn-primary">Forward</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header-row">
+    <h2>Recent Messages</h2>
+    <form method="GET" action="/chat" class="inline-form">
+      <select name="chat_id">
+        <option value="">All Chats</option>
+        {{#each chats}}
+          <option value="{{chat_id}}" {{#if (eq chat_id ../selectedChatId)}}selected{{/if}}>{{chat_title}} ({{chat_id}})</option>
+        {{/each}}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Chat</th>
+          <th>Msg ID</th>
+          <th>Sender</th>
+          <th>Direction</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each logs}}
+          <tr>
+            <td class="small">{{created_at}}</td>
+            <td>{{chat_title}}<br><code class="small">{{chat_id}}</code></td>
+            <td><code>{{message_id}}</code></td>
+            <td>{{sender_name}}{{#if is_ai_reply}} <span class="badge">AI</span>{{/if}}</td>
+            <td><span class="badge">{{direction}}</span></td>
+            <td>{{message_text}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6" class="muted center">No chat logs yet.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

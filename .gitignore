@@ -1,0 +1,10 @@
+node_modules/
+.env
+tmp/
+voice_worker/.venv/
+voice_worker/__pycache__/
+*.log
+*.session
+*.session-journal
+.DS_Store
+Thumbs.db

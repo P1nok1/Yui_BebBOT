@@ -1,0 +1,156 @@
+<div class="page-header">
+  <div>
+    <h1>HRIS Attendance</h1>
+    <p class="muted">Manage employees and daily 4-step attendance records.</p>
+  </div>
+  <a href="/hris/export?date={{filters.date}}&amp;employee_id={{filters.employeeId}}&amp;status={{filters.status}}" class="btn btn-secondary">Export CSV</a>
+</div>
+
+{{#if message}}<div class="alert alert-success">{{message}}</div>{{/if}}
+{{#if error}}<div class="alert alert-error">{{error}}</div>{{/if}}
+
+<div class="card">
+  <h2>Filter Attendance</h2>
+  <form method="GET" action="/hris" class="inline-form">
+    <input type="date" name="date" value="{{filters.date}}">
+    <select name="employee_id">
+      <option value="">All Employees</option>
+      {{#each employees}}
+        <option value="{{id}}" {{#if (eq id ../filters.employeeId)}}selected{{/if}}>{{full_name}}</option>
+      {{/each}}
+    </select>
+    <select name="status">
+      <option value="">All Status</option>
+      <option value="present" {{#if (eq filters.status 'present')}}selected{{/if}}>Present</option>
+      <option value="late" {{#if (eq filters.status 'late')}}selected{{/if}}>Late</option>
+      <option value="sick" {{#if (eq filters.status 'sick')}}selected{{/if}}>Sick</option>
+      <option value="permit" {{#if (eq filters.status 'permit')}}selected{{/if}}>Permit</option>
+      <option value="annual" {{#if (eq filters.status 'annual')}}selected{{/if}}>Annual</option>
+      <option value="absent" {{#if (eq filters.status 'absent')}}selected{{/if}}>Absent</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Attendance Records</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Employee</th>
+          <th>Status</th>
+          <th>In</th>
+          <th>Break Start</th>
+          <th>Break End</th>
+          <th>Break (m)</th>
+          <th>Out</th>
+          <th>Hours</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each attendances}}
+          <tr>
+            <td>{{attendance_date}}</td>
+            <td><strong>{{full_name}}</strong><br><span class="muted small">{{department}}</span></td>
+            <td><span class="badge">{{status}}</span></td>
+            <td>{{shortTime check_in_time}}</td>
+            <td>{{shortTime break_start_time}}</td>
+            <td>{{shortTime break_end_time}}</td>
+            <td>{{break_minutes}}</td>
+            <td>{{shortTime check_out_time}}</td>
+            <td>{{work_hours}}</td>
+            <td>{{source}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="10" class="muted center">No attendance records found.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2>Manual Attendance Entry</h2>
+    <form method="POST" action="/hris/attendance" class="form-stack">
+      <label>Employee
+        <select name="employee_id" required>
+          {{#each employees}}
+            <option value="{{id}}">{{full_name}} ({{employee_code}})</option>
+          {{/each}}
+        </select>
+      </label>
+      <label>Date <input type="date" name="attendance_date" value="{{filters.date}}" required></label>
+      <label>Status
+        <select name="status">
+          <option value="present">Present</option>
+          <option value="late">Late</option>
+          <option value="sick">Sick</option>
+          <option value="permit">Permit</option>
+          <option value="annual">Annual</option>
+          <option value="absent">Absent</option>
+        </select>
+      </label>
+      <div class="inline-form">
+        <label>Check In <input type="time" name="check_in_time"></label>
+        <label>Check Out <input type="time" name="check_out_time"></label>
+        <label>Break (min) <input type="number" name="break_minutes" value="0" min="0"></label>
+      </div>
+      <label>Notes <input type="text" name="notes" placeholder="Optional note"></label>
+      <button type="submit" class="btn btn-primary">Save Attendance</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Add Employee</h2>
+    <form method="POST" action="/hris/employees" class="form-stack">
+      <label>Full Name <input type="text" name="full_name" required></label>
+      <label>Department <input type="text" name="department" placeholder="Engineering"></label>
+      <label>Position <input type="text" name="position" placeholder="Staff"></label>
+      <label>Telegram User ID <input type="text" name="telegram_user_id" placeholder="Optional"></label>
+      <label>Telegram Username <input type="text" name="telegram_username" placeholder="Optional"></label>
+      <button type="submit" class="btn btn-primary">Add Employee</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Employees</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Position</th>
+          <th>Telegram ID</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each employees}}
+          <tr>
+            <td><code>{{employee_code}}</code></td>
+            <td>{{full_name}}</td>
+            <td>{{department}}</td>
+            <td>{{position}}</td>
+            <td><code>{{telegram_user_id}}</code></td>
+            <td><span class="badge">{{status}}</span></td>
+            <td>
+              <form method="POST" action="/hris/employees/{{id}}/delete" onsubmit="return confirm('Delete employee?')">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="7" class="muted center">No employees registered.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
