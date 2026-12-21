@@ -37,20 +37,35 @@ async function ensureColumn(conn, tableName, columnName, definition) {
 
 export async function initializeDatabase() {
   const dbName = process.env.DB_NAME || 'bot_telegram_db';
-  const adminConn = await mysql.createConnection({
+  const connConfig = {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     multipleStatements: true
-  });
+  };
+
+  let adminConn;
+  try {
+    adminConn = await mysql.createConnection(connConfig);
+    try {
+      await adminConn.query(
+        `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      );
+    } catch (err) {
+      // Dedicated least-privilege users may not have global CREATE DATABASE privilege
+      if (err.code !== 'ER_DBACCESS_DENIED_ERROR' && err.code !== 'ER_ACCESS_DENIED_ERROR') {
+        throw err;
+      }
+    }
+    await adminConn.query(`USE \`${dbName}\``);
+  } catch (err) {
+    if (adminConn) await adminConn.end().catch(() => {});
+    // Retry connecting directly to the target database (for restricted DB users)
+    adminConn = await mysql.createConnection({ ...connConfig, database: dbName });
+  }
 
   try {
-    await adminConn.query(
-      `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-    );
-    await adminConn.query(`USE \`${dbName}\``);
-
     const schemaSql = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
     await adminConn.query(schemaSql);
 
@@ -61,15 +76,17 @@ export async function initializeDatabase() {
     await ensureColumn(adminConn, 'allowed_groups', 'rtmp_url', 'VARCHAR(512) NULL AFTER is_active');
     await ensureColumn(adminConn, 'allowed_groups', 'rtmp_key', 'VARCHAR(512) NULL AFTER rtmp_url');
 
-    // Seed default admin user if missing
-    const [existingUsers] = await adminConn.execute('SELECT id FROM users WHERE username = ?', ['admin']);
+    // Seed default admin user from .env if missing
+    const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    const [existingUsers] = await adminConn.execute('SELECT id FROM users WHERE username = ?', [adminUsername]);
     if (existingUsers.length === 0) {
-      const passwordHash = await bcrypt.hash('admin123', 10);
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
       await adminConn.execute(
         'INSERT INTO users (username, full_name, password_hash, role, telegram_user_id) VALUES (?, ?, ?, ?, ?)',
-        ['admin', 'Administrator', passwordHash, 'admin', process.env.TELEGRAM_ID ? Number(process.env.TELEGRAM_ID) : null]
+        [adminUsername, 'Administrator', passwordHash, 'admin', process.env.TELEGRAM_ID ? Number(process.env.TELEGRAM_ID) : null]
       );
-      console.log('[DB] Seeded default admin account (admin / admin123)');
+      console.log(`[DB] Seeded default admin account (${adminUsername})`);
     }
 
     // Seed default settings
