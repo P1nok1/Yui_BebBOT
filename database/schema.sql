@@ -91,3 +91,48 @@ CREATE TABLE IF NOT EXISTS media_logs (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_settings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  chat_id BIGINT NOT NULL UNIQUE,
+  slowmode_seconds INT NOT NULL DEFAULT 0,
+  antispam_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  antispam_keywords TEXT NULL,
+  allow_links TINYINT(1) NOT NULL DEFAULT 0,
+  log_chat_id BIGINT NULL,
+  updated_by BIGINT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  chat_id BIGINT NOT NULL,
+  action ENUM('ban', 'mute', 'unmute', 'kick', 'slowmode', 'antispam', 'report') NOT NULL,
+  actor_id BIGINT NULL,
+  actor_name VARCHAR(150) NULL,
+  target_id BIGINT NULL,
+  target_name VARCHAR(150) NULL,
+  target_username VARCHAR(100) NULL,
+  duration_seconds INT NULL,
+  reason TEXT NULL,
+  message_id BIGINT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_mod_logs_chat (chat_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS spam_reports (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  chat_id BIGINT NOT NULL,
+  message_id BIGINT NOT NULL,
+  reported_user_id BIGINT NULL,
+  reported_username VARCHAR(100) NULL,
+  reported_name VARCHAR(150) NULL,
+  reporter_id BIGINT NOT NULL,
+  reporter_username VARCHAR(100) NULL,
+  reporter_name VARCHAR(150) NULL,
+  reason TEXT NULL,
+  status ENUM('open', 'resolved', 'dismissed') NOT NULL DEFAULT 'open',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_spam_reports_chat (chat_id, status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

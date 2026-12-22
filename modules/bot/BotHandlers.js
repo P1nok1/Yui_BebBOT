@@ -7,6 +7,7 @@ import { MediaService, removeDirSafe } from '../media/MediaService.js';
 import { MusicService } from '../music/MusicService.js';
 import { invalidateMembershipCache } from './BotMiddleware.js';
 import { registerMenuActions, handlePendingMenuInput, getMusicControlsKeyboard } from './BotMenu.js';
+import { registerModerationHandlers, runModerationMessageChecks } from '../moderation/ModerationHandlers.js';
 
 function getCommandArgs(text = '') {
   return String(text || '').replace(/^\/\S+\s*/, '').trim();
@@ -61,6 +62,7 @@ async function handleGifCommand(ctx) {
 
 export function registerBotHandlers(bot) {
   registerMenuActions(bot);
+  registerModerationHandlers(bot);
 
   // Auto-register group when bot is added
   bot.on('my_chat_member', async (ctx) => {
@@ -109,7 +111,9 @@ export function registerBotHandlers(bot) {
       '• `/leave <sick|permit|annual> <reason>` (`/izin`)',
       '• `/attendance`, `/recap [YYYY-MM-DD]`',
       '• `/reply <chat_id> <msg>`, `/forward <target_chat_id>`, `/id`',
-      '• `/setgroup`, `/groups`, `/setstream <rtmp_url> <rtmp_key>`'
+      '• `/setgroup`, `/groups`, `/setstream <rtmp_url> <rtmp_key>`',
+      '• *Moderation (Admins)*: `/ban`, `/mute`, `/unmute`, `/kick`, `/slowmode`, `/antispam`',
+      '• *Moderation (Members)*: `/report` (reply to message)'
     ].join('\n');
     await ctx.reply(text, {
       parse_mode: 'Markdown',
@@ -350,6 +354,8 @@ export function registerBotHandlers(bot) {
 
   // Caption /gif on uploaded videos
   bot.on(['video', 'video_note', 'document'], async (ctx, next) => {
+    const blocked = await runModerationMessageChecks(ctx);
+    if (blocked) return;
     const caption = ctx.message?.caption || '';
     if (caption.trim().toLowerCase().startsWith('/gif')) {
       return handleGifCommand(ctx);
@@ -357,10 +363,13 @@ export function registerBotHandlers(bot) {
     return next();
   });
 
-  // Text handler: pending /menu input -> chat log -> AI auto-reply
+  // Text handler: moderation checks -> pending /menu input -> chat log -> AI auto-reply
   bot.on('text', async (ctx) => {
     const text = ctx.message?.text || '';
     if (text.startsWith('/')) return;
+
+    const blocked = await runModerationMessageChecks(ctx);
+    if (blocked) return;
 
     const consumed = await handlePendingMenuInput(ctx);
     if (consumed) return;
