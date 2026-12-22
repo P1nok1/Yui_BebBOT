@@ -118,8 +118,31 @@ export const ModerationRepository = {
   },
 
   async getRecentLogs(chatId, limit = 20) {
+    if (!chatId) {
+      return query(
+        `SELECT * FROM moderation_logs ORDER BY created_at DESC LIMIT ?`,
+        [Number(limit)]
+      );
+    }
     return query(
       `SELECT * FROM moderation_logs WHERE chat_id = ? ORDER BY created_at DESC LIMIT ?`,
+      [String(chatId), Number(limit)]
+    );
+  },
+
+  async getRecentChatMembers(chatId, limit = 50) {
+    if (!chatId) return [];
+    return query(
+      `SELECT
+         sender_id AS user_id,
+         MAX(sender_name) AS full_name,
+         MAX(sender_username) AS username,
+         MAX(created_at) AS last_seen
+       FROM chat_logs
+       WHERE chat_id = ? AND sender_id IS NOT NULL AND direction = 'incoming'
+       GROUP BY sender_id
+       ORDER BY last_seen DESC
+       LIMIT ?`,
       [String(chatId), Number(limit)]
     );
   }

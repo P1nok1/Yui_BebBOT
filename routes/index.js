@@ -3,6 +3,7 @@ import authRoutes from '../modules/auth/AuthRoutes.js';
 import settingRoutes from '../modules/setting/SettingRoutes.js';
 import hrisRoutes from '../modules/hris/HrisRoutes.js';
 import chatRoutes from '../modules/chat/ChatRoutes.js';
+import moderationRoutes from '../modules/moderation/ModerationRoutes.js';
 import { requireAuth, requireLocalhostOnly, requireLocalhostOrAuth } from '../modules/auth/AuthMiddleware.js';
 import { SettingService } from '../modules/setting/SettingService.js';
 import { HrisService, getLocalDateStr } from '../modules/hris/HrisService.js';
@@ -50,6 +51,7 @@ router.use('/auth', authRoutes);
 router.use('/setting', settingRoutes);
 router.use('/hris', hrisRoutes);
 router.use('/chat', chatRoutes);
+router.use('/moderation', moderationRoutes);
 
 // Admin Dashboard
 router.get('/', requireAuth, async (_req, res) => {

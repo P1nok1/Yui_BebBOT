@@ -1,0 +1,150 @@
+<div class="page-header">
+  <div>
+    <h1>Moderation</h1>
+    <p class="muted">Kick, ban, mute, or unmute Telegram group members directly from the admin panel.</p>
+  </div>
+</div>
+
+{{#if message}}<div class="alert alert-success">{{message}}</div>{{/if}}
+{{#if error}}<div class="alert alert-error">{{error}}</div>{{/if}}
+
+<div class="card">
+  <h2>Select Group</h2>
+  <form method="GET" action="/moderation" class="inline-form">
+    <select name="chat_id" onchange="this.form.submit()">
+      {{#each groups}}
+        <option value="{{chat_id}}" {{#if (eq ../selectedChatId chat_id)}}selected{{/if}}>{{title}} ({{chat_id}})</option>
+      {{else}}
+        <option value="">No authorized groups registered</option>
+      {{/each}}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Load</button>
+  </form>
+  {{#if settings}}
+    <p class="muted" style="margin-top:8px;">
+      Slow Mode: <strong>{{#if settings.slowmode_seconds}}{{settings.slowmode_seconds}}s{{else}}OFF{{/if}}</strong> &nbsp;|&nbsp;
+      Anti-Spam: <strong>{{#if settings.antispam_enabled}}ON{{else}}OFF{{/if}}</strong> &nbsp;|&nbsp;
+      Links: <strong>{{#if settings.allow_links}}Allowed{{else}}Blocked{{/if}}</strong>
+    </p>
+  {{/if}}
+</div>
+
+<div class="card">
+  <h2>Kick / Ban / Mute / Unmute User</h2>
+  <form method="POST" action="/moderation/action" class="form-stack">
+    <input type="hidden" name="chat_id" value="{{selectedChatId}}">
+    <div class="inline-form">
+      <label>User ID or @username
+        <input type="text" name="target" placeholder="@username or 123456789" required>
+      </label>
+      <label>Action
+        <select name="action">
+          <option value="kick">Kick (can rejoin)</option>
+          <option value="ban">Ban (permanent)</option>
+          <option value="mute">Mute (restrict)</option>
+          <option value="unmute">Unmute (restore)</option>
+        </select>
+      </label>
+      <label>Mute Duration
+        <input type="text" name="duration" placeholder="10m, 1h, 1d, perm" size="14">
+      </label>
+    </div>
+    <label>Reason
+      <input type="text" name="reason" placeholder="Optional reason">
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="delete_recent" value="1"> Delete recent messages (when Banning)
+    </label>
+    <button type="submit" class="btn btn-primary" {{#unless selectedChatId}}disabled{{/unless}}>Execute Action</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recent Members Seen in Chat</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User ID</th>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Last Seen</th>
+          <th>Quick Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each members}}
+          <tr>
+            <td><code>{{user_id}}</code></td>
+            <td>{{full_name}}</td>
+            <td>{{#if username}}@{{username}}{{else}}-{{/if}}</td>
+            <td>{{last_seen}}</td>
+            <td>
+              <div class="inline-form" style="gap:6px;">
+                <form method="POST" action="/moderation/action" onsubmit="return confirm('Kick this user?')">
+                  <input type="hidden" name="chat_id" value="{{../selectedChatId}}">
+                  <input type="hidden" name="target" value="{{user_id}}">
+                  <input type="hidden" name="action" value="kick">
+                  <button type="submit" class="btn btn-secondary btn-sm">Kick</button>
+                </form>
+                <form method="POST" action="/moderation/action" onsubmit="return confirm('Ban this user permanently?')">
+                  <input type="hidden" name="chat_id" value="{{../selectedChatId}}">
+                  <input type="hidden" name="target" value="{{user_id}}">
+                  <input type="hidden" name="action" value="ban">
+                  <button type="submit" class="btn btn-danger btn-sm">Ban</button>
+                </form>
+                <form method="POST" action="/moderation/action">
+                  <input type="hidden" name="chat_id" value="{{../selectedChatId}}">
+                  <input type="hidden" name="target" value="{{user_id}}">
+                  <input type="hidden" name="action" value="mute">
+                  <input type="hidden" name="duration" value="10m">
+                  <button type="submit" class="btn btn-secondary btn-sm">Mute 10m</button>
+                </form>
+                <form method="POST" action="/moderation/action">
+                  <input type="hidden" name="chat_id" value="{{../selectedChatId}}">
+                  <input type="hidden" name="target" value="{{user_id}}">
+                  <input type="hidden" name="action" value="unmute">
+                  <button type="submit" class="btn btn-success btn-sm">Unmute</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="5" class="muted center">No members seen in this group's chat logs yet. You can still use User ID above.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Recent Moderation Logs</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Actor</th>
+          <th>Duration</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each logs}}
+          <tr>
+            <td>{{created_at}}</td>
+            <td><strong>{{action}}</strong></td>
+            <td>{{#if target_username}}@{{target_username}}{{else}}{{target_name}}{{/if}}{{#if target_id}} (<code>{{target_id}}</code>){{/if}}</td>
+            <td>{{actor_name}}</td>
+            <td>{{#if duration_seconds}}{{duration_seconds}}s{{else}}-{{/if}}</td>
+            <td>{{reason}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6" class="muted center">No moderation actions recorded yet.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
