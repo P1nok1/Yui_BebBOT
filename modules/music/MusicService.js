@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import ffmpegPath from 'ffmpeg-static';
-import { MediaService, ensureTempDir, removeDirSafe, normalizeYoutubeUrl } from '../media/MediaService.js';
+import { MediaService, ensureTempDir, removeDirSafe, normalizeYoutubeUrl, probeAudioStream, logAudioProbe } from '../media/MediaService.js';
 import { MediaRepository } from '../media/MediaRepository.js';
 import { SettingService } from '../setting/SettingService.js';
 import { VoiceWorkerClient } from './VoiceWorkerClient.js';
@@ -127,13 +127,15 @@ export const MusicService = {
 
     try {
       const audioPath = await MediaService.downloadYoutubeAudio(next.url, workDir);
+      const sourceProbe = await probeAudioStream(audioPath);
+      logAudioProbe('pre-playback', sourceProbe, audioPath);
 
       if (useMtproto) {
         state.mode = 'mtproto';
         await VoiceWorkerClient.play(chatId, audioPath, next.title);
       } else {
         state.mode = 'rtmp';
-        await this.startRtmpFfmpeg(chatId, state, audioPath, next.thumbnail, rtmpTarget.fullUrl);
+        await this.startRtmpFfmpeg(chatId, state, audioPath, next.thumbnail, rtmpTarget.fullUrl, sourceProbe);
       }
       return { ended: false, track: next, mode: state.mode };
     } catch (err) {
@@ -147,7 +149,7 @@ export const MusicService = {
     }
   },
 
-  async startRtmpFfmpeg(chatId, state, audioPath, thumbnailUrl, rtmpFullUrl) {
+  async startRtmpFfmpeg(chatId, state, audioPath, thumbnailUrl, rtmpFullUrl, sourceProbe = null) {
     let thumbPath = null;
     if (thumbnailUrl) {
       try {
@@ -157,6 +159,20 @@ export const MusicService = {
         thumbPath = null;
       }
     }
+
+    const probe = sourceProbe || await probeAudioStream(audioPath);
+    const isNativeAac = probe?.codec_name === 'aac';
+    const audioArgs = isNativeAac
+      ? ['-c:a', 'copy']
+      : [
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          ...(probe?.sample_rate ? ['-ar', String(probe.sample_rate)] : []),
+          ...(probe?.channels ? ['-ac', String(probe.channels)] : ['-ac', '2'])
+        ];
+    console.log(
+      `[AudioProbe] rtmp-pipeline: mode=${isNativeAac ? 'stream-copy (lossless)' : 'transcode-aac-192k'} source_codec=${probe?.codec_name || 'unknown'}`
+    );
 
     const args = ['-re'];
     if (thumbPath) {
@@ -173,9 +189,7 @@ export const MusicService = {
       '-b:v', '1000k',
       '-r', '30',
       '-g', '60',
-      '-c:a', 'aac',
-      '-b:a', '128k',
-      '-ar', '44100',
+      ...audioArgs,
       '-shortest',
       '-f', 'flv',
       rtmpFullUrl

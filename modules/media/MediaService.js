@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import ffmpegPath from 'ffmpeg-static';
+import ffprobeStatic from 'ffprobe-static';
 import ytdlp from 'yt-dlp-exec';
 import { MediaRepository } from './MediaRepository.js';
 
@@ -26,6 +27,53 @@ export function normalizeYoutubeUrl(rawUrl) {
     // Non-URL input (e.g., ytsearch:)
   }
   return input;
+}
+
+export async function probeAudioStream(filePath) {
+  const ffprobePath = ffprobeStatic?.path;
+  if (!ffprobePath) return null;
+  return new Promise((resolve) => {
+    const args = [
+      '-v', 'error',
+      '-select_streams', 'a:0',
+      '-show_entries', 'stream=codec_name,sample_rate,channels,bit_rate,duration',
+      '-of', 'json',
+      filePath
+    ];
+    const proc = spawn(ffprobePath, args, { windowsHide: true });
+    let stdout = '';
+    proc.stdout.on('data', (chunk) => { stdout += chunk.toString(); });
+    proc.on('error', () => resolve(null));
+    proc.on('close', (code) => {
+      if (code !== 0) return resolve(null);
+      try {
+        const parsed = JSON.parse(stdout);
+        const s = parsed?.streams?.[0];
+        if (!s) return resolve(null);
+        return resolve({
+          codec_name: s.codec_name || 'unknown',
+          sample_rate: s.sample_rate ? Number(s.sample_rate) : null,
+          channels: s.channels ? Number(s.channels) : null,
+          bit_rate: s.bit_rate ? Number(s.bit_rate) : null,
+          duration: s.duration ? Number(s.duration) : null
+        });
+      } catch {
+        return resolve(null);
+      }
+    });
+  });
+}
+
+export function logAudioProbe(stage, info, filePath = '') {
+  const label = filePath ? ` [${path.basename(filePath)}]` : '';
+  if (!info) {
+    console.log(`[AudioProbe] ${stage}${label}: unavailable`);
+    return;
+  }
+  const kbps = info.bit_rate ? `${Math.round(info.bit_rate / 1000)}kbps` : 'unknown';
+  console.log(
+    `[AudioProbe] ${stage}${label}: codec=${info.codec_name} sample_rate=${info.sample_rate || 'unknown'}Hz channels=${info.channels || 'unknown'} bit_rate=${kbps} duration=${info.duration != null ? `${info.duration.toFixed(1)}s` : 'unknown'}`
+  );
 }
 
 export async function runFfmpeg(args) {
@@ -90,11 +138,9 @@ export const MediaService = {
     const url = normalizeYoutubeUrl(rawUrl);
     const outputTemplate = path.join(targetDir, 'audio.%(ext)s');
     const jsRuntimes = `node:${process.execPath}`;
+    // Preserve native best audio stream (AAC/m4a or Opus/webm) without lossy MP3 transcoding
     const baseOpts = {
-      format: 'bestaudio/best',
-      extractAudio: true,
-      audioFormat: 'mp3',
-      audioQuality: 0,
+      format: 'bestaudio[ext=m4a]/bestaudio[acodec=opus]/bestaudio/best',
       noPlaylist: true,
       noWarnings: true,
       ffmpegLocation: path.dirname(ffmpegPath),
@@ -111,13 +157,14 @@ export const MediaService = {
       });
     }
 
-    const mp3Path = path.join(targetDir, 'audio.mp3');
-    if (fsSync.existsSync(mp3Path)) return mp3Path;
-
     const files = await fs.readdir(targetDir);
-    const audioFile = files.find((f) => f.startsWith('audio.'));
+    const audioFile = files.find((f) => f.startsWith('audio.') && !f.endsWith('.part'));
     if (!audioFile) throw new Error('Audio download succeeded but output file was not found.');
-    return path.join(targetDir, audioFile);
+
+    const audioPath = path.join(targetDir, audioFile);
+    const probe = await probeAudioStream(audioPath);
+    logAudioProbe('downloaded', probe, audioPath);
+    return audioPath;
   },
 
   async downloadFile(url, destPath) {
