@@ -85,6 +85,21 @@ export const SettingService = {
     return SettingRepository.updateGroupAi(chatId, enabled);
   },
 
+  async isMentionOnly(chatId) {
+    if (!chatId) return false;
+    const group = await SettingRepository.getGroupByChatId(chatId);
+    if (!group) return false;
+    return Number(group.mention_only) === 1;
+  },
+
+  async setGroupMentionOnly(chatId, mentionOnly) {
+    const group = await SettingRepository.getGroupByChatId(chatId);
+    if (!group) {
+      throw new Error('Selected Telegram group was not found.');
+    }
+    return SettingRepository.updateGroupMentionOnly(chatId, mentionOnly);
+  },
+
   async setGroupRtmp(chatId, rtmpUrl, rtmpKey) {
     return SettingRepository.updateGroupRtmp(chatId, rtmpUrl, rtmpKey);
   },

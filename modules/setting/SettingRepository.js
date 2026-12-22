@@ -51,6 +51,11 @@ export const SettingRepository = {
     return this.getGroupByChatId(chatId);
   },
 
+  async updateGroupMentionOnly(chatId, mentionOnly) {
+    await query('UPDATE allowed_groups SET mention_only = ? WHERE chat_id = ?', [mentionOnly ? 1 : 0, String(chatId)]);
+    return this.getGroupByChatId(chatId);
+  },
+
   async updateGroupActive(chatId, isActive) {
     await query('UPDATE allowed_groups SET is_active = ? WHERE chat_id = ?', [isActive ? 1 : 0, String(chatId)]);
     return this.getGroupByChatId(chatId);

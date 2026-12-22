@@ -1,0 +1,116 @@
+<div class="page-header">
+  <div>
+    <h1>Bot Response Settings</h1>
+    <p class="muted">Control whether the bot responds only when mentioned/replied to, or keeps automatic group replies enabled.</p>
+  </div>
+</div>
+
+{{#if message}}<div class="alert alert-success">{{message}}</div>{{/if}}
+{{#if error}}<div class="alert alert-error">{{error}}</div>{{/if}}
+
+{{#unless globalAutoReply}}
+  <div class="alert alert-error">
+    Note: Global <strong>Auto-Reply Questions in Groups</strong> is currently OFF in <a href="/setting">Settings &amp; Groups</a>. Group AI replies will stay paused until it is turned back ON.
+  </div>
+{{/unless}}
+
+<div class="card">
+  <h2>Select Telegram Group</h2>
+  <form method="GET" action="/setting/responses" class="inline-form">
+    <select name="chat_id" onchange="this.form.submit()">
+      {{#each groups}}
+        <option value="{{chat_id}}" {{#if (eq ../selectedChatId chat_id)}}selected{{/if}}>
+          {{title}} ({{#if (isTrue mention_only)}}MENTION ONLY{{else}}AUTO REPLY{{/if}})
+        </option>
+      {{else}}
+        <option value="">No authorized groups registered</option>
+      {{/each}}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Load Group</button>
+  </form>
+</div>
+
+{{#if selectedGroup}}
+  <div class="card">
+    <h2>Response Mode — {{selectedGroup.title}}</h2>
+    <p class="muted" style="margin-bottom:12px;">
+      Chat ID: <code>{{selectedGroup.chat_id}}</code> &nbsp;|&nbsp;
+      Current Status:
+      <strong>
+        {{#if (isTrue selectedGroup.mention_only)}}
+          MENTION ONLY — ON
+        {{else}}
+          AUTO REPLY — OFF
+        {{/if}}
+      </strong>
+      &nbsp;|&nbsp;
+      Last Updated: <span>{{selectedGroup.updated_at}}</span>
+    </p>
+
+    <div class="inline-form" style="gap:12px; flex-wrap:wrap;">
+      <form method="POST" action="/setting/responses">
+        <input type="hidden" name="chat_id" value="{{selectedGroup.chat_id}}">
+        <input type="hidden" name="mention_only" value="1">
+        <button type="submit" class="btn {{#if (isTrue selectedGroup.mention_only)}}btn-success{{else}}btn-secondary{{/if}}">
+          MENTION ONLY — ON
+        </button>
+      </form>
+
+      <form method="POST" action="/setting/responses">
+        <input type="hidden" name="chat_id" value="{{selectedGroup.chat_id}}">
+        <input type="hidden" name="mention_only" value="0">
+        <button type="submit" class="btn {{#if (isTrue selectedGroup.mention_only)}}btn-secondary{{else}}btn-primary{{/if}}">
+          AUTO REPLY — OFF
+        </button>
+      </form>
+    </div>
+
+    <div style="margin-top:16px;" class="muted">
+      {{#if (isTrue selectedGroup.mention_only)}}
+        <p><strong>Active behavior:</strong> Bot responds only when mentioned with <code>@BotUsername</code> or when users reply directly to the bot. Ordinary conversations are ignored and never sent to Groq AI.</p>
+      {{else}}
+        <p><strong>Active behavior:</strong> Bot continues its existing automatic group response behavior (mentions, replies, questions, and configured prefixes).</p>
+      {{/if}}
+    </div>
+  </div>
+{{/if}}
+
+<div class="card">
+  <h2>All Groups Response Modes</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Group</th>
+          <th>Chat ID</th>
+          <th>Mode</th>
+          <th>Last Updated</th>
+          <th>Toggle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each groups}}
+          <tr>
+            <td>{{title}}</td>
+            <td><code>{{chat_id}}</code></td>
+            <td>
+              <strong>{{#if (isTrue mention_only)}}MENTION ONLY — ON{{else}}AUTO REPLY — OFF{{/if}}</strong>
+            </td>
+            <td>{{updated_at}}</td>
+            <td>
+              <form method="POST" action="/setting/responses">
+                <input type="hidden" name="chat_id" value="{{chat_id}}">
+                <input type="hidden" name="mention_only" value="{{#if (isTrue mention_only)}}0{{else}}1{{/if}}">
+                <button type="submit" class="btn btn-sm {{#if (isTrue mention_only)}}btn-primary{{else}}btn-success{{/if}}">
+                  {{#if (isTrue mention_only)}}Switch to AUTO REPLY{{else}}Switch to MENTION ONLY{{/if}}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="5" class="muted center">No authorized groups registered yet.</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>

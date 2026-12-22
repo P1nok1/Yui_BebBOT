@@ -395,7 +395,11 @@ export function registerBotHandlers(bot) {
       const autoReplyGroup = await SettingService.getBool('ai_auto_reply_group', true);
       if (!autoReplyGroup) return;
       const isReplyToBot = ctx.message.reply_to_message?.from?.id === ctx.botInfo?.id;
-      if (!AiService.isQuestionMessage(text, ctx.botInfo?.username || '', isReplyToBot)) return;
+      const mentionOnly = await SettingService.isMentionOnly(chatId);
+      const shouldReply = mentionOnly
+        ? AiService.isMentionOrReply(text, ctx.botInfo?.username || '', isReplyToBot)
+        : AiService.isQuestionMessage(text, ctx.botInfo?.username || '', isReplyToBot);
+      if (!shouldReply) return;
     }
 
     try {

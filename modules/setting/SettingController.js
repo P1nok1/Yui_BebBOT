@@ -118,5 +118,70 @@ export const SettingController = {
     } catch (err) {
       return res.redirect(`/setting?err=${encodeURIComponent(err.message)}`);
     }
+  },
+
+  async responseSettings(req, res) {
+    try {
+      const groups = await SettingService.getAllowedGroups(false);
+      const selectedChatId = String(req.query.chat_id || groups[0]?.chat_id || '');
+      const selectedGroup = groups.find((g) => String(g.chat_id) === selectedChatId) || null;
+      const globalAutoReply = await SettingService.getBool('ai_auto_reply_group', true);
+
+      return res.render('setting/responses', {
+        title: 'Bot Response Settings — Bot Telegram Admin',
+        activePage: 'responses',
+        groups,
+        selectedChatId,
+        selectedGroup,
+        globalAutoReply,
+        message: req.query.msg || null,
+        error: req.query.err || null
+      });
+    } catch (err) {
+      return res.status(500).render('setting/responses', {
+        title: 'Bot Response Settings — Bot Telegram Admin',
+        activePage: 'responses',
+        groups: [],
+        selectedChatId: '',
+        selectedGroup: null,
+        globalAutoReply: true,
+        error: err.message
+      });
+    }
+  },
+
+  async updateResponseMode(req, res) {
+    const chatId = String(req.body.chat_id || '').trim();
+    const redirectBase = chatId
+      ? `/setting/responses?chat_id=${encodeURIComponent(chatId)}`
+      : '/setting/responses';
+
+    try {
+      if (!chatId) throw new Error('Please select a Telegram group.');
+
+      const rawMode = String(req.body.mention_only ?? '').toLowerCase();
+      const mentionOnly = rawMode === '1' || rawMode === 'true' || rawMode === 'on';
+      const updated = await SettingService.setGroupMentionOnly(chatId, mentionOnly);
+      const modeLabel = mentionOnly ? 'MENTION ONLY — ON' : 'AUTO REPLY — OFF';
+
+      if (req.headers.accept && req.headers.accept.includes('application/json')) {
+        return res.json({
+          ok: true,
+          chat_id: updated.chat_id,
+          mention_only: Number(updated.mention_only) === 1,
+          updated_at: updated.updated_at,
+          modeLabel
+        });
+      }
+
+      return res.redirect(
+        `${redirectBase}&msg=${encodeURIComponent(`Updated "${updated.title}" to ${modeLabel}`)}`
+      );
+    } catch (err) {
+      if (req.headers.accept && req.headers.accept.includes('application/json')) {
+        return res.status(400).json({ ok: false, error: err.message });
+      }
+      return res.redirect(`${redirectBase}&err=${encodeURIComponent(err.message)}`);
+    }
   }
 };

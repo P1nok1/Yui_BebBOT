@@ -9,11 +9,17 @@ const QUESTION_PREFIXES = [
 ];
 
 export const AiService = {
-  isQuestionMessage(text, botUsername = '', isReplyToBot = false) {
+  isMentionOrReply(text, botUsername = '', isReplyToBot = false) {
     const clean = String(text || '').trim();
     if (!clean || clean.startsWith('/')) return false;
     if (isReplyToBot) return true;
-    if (botUsername && clean.toLowerCase().includes(`@${botUsername.toLowerCase()}`)) return true;
+    return Boolean(botUsername && clean.toLowerCase().includes(`@${botUsername.toLowerCase()}`));
+  },
+
+  isQuestionMessage(text, botUsername = '', isReplyToBot = false) {
+    const clean = String(text || '').trim();
+    if (!clean || clean.startsWith('/')) return false;
+    if (this.isMentionOrReply(clean, botUsername, isReplyToBot)) return true;
     if (clean.includes('?')) return true;
 
     const lower = clean.toLowerCase();

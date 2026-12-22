@@ -82,6 +82,7 @@ export async function initializeDatabase() {
     await ensureColumn(adminConn, 'attendances', 'break_minutes', 'INT NOT NULL DEFAULT 0 AFTER break_end_time');
     await ensureColumn(adminConn, 'allowed_groups', 'rtmp_url', 'VARCHAR(512) NULL AFTER is_active');
     await ensureColumn(adminConn, 'allowed_groups', 'rtmp_key', 'VARCHAR(512) NULL AFTER rtmp_url');
+    await ensureColumn(adminConn, 'allowed_groups', 'mention_only', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER ai_enabled');
 
     // Seed default admin user from .env if missing
     const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();

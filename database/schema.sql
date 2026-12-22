@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS allowed_groups (
   title VARCHAR(255) NOT NULL DEFAULT 'Untitled Group',
   chat_type VARCHAR(32) NOT NULL DEFAULT 'supergroup',
   ai_enabled TINYINT(1) NOT NULL DEFAULT 1,
+  mention_only TINYINT(1) NOT NULL DEFAULT 0,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   rtmp_url VARCHAR(512) NULL,
   rtmp_key VARCHAR(512) NULL,
